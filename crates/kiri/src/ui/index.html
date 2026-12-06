@@ -2360,13 +2360,25 @@ main > .sh-pane { flex: 1; min-height: 0; display: flex; flex-direction: column;
 .sh-new-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .sh-new-row .field { width: 100%; min-width: 0; }
 .sh-new-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.sh-pw-chk { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs); color: var(--text); cursor: pointer; -webkit-user-select: none; user-select: none; }
-.sh-pw-chk svg { width: 13px; height: 13px; fill: var(--moss); flex: none; }
+.sh-pw-chk { display: inline-flex; align-items: center; gap: 9px; font-size: var(--fs); color: var(--text); cursor: pointer; -webkit-user-select: none; user-select: none; }
+/* Kiri draws the box, so it is the same 18px on every system; the lock sits on the text's line. */
+.sh-pw-chk input { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin: 0; flex: none; display: grid; place-items: center; border-radius: 5px;
+  border: 1.5px solid color-mix(in srgb, var(--moss) 55%, var(--faint)); background: var(--bg); cursor: pointer; transition: background-color .12s, border-color .12s; }
+.sh-pw-chk input:hover { border-color: var(--moss); }
+.sh-pw-chk input:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--moss) 30%, transparent); }
+.sh-pw-chk input:checked { background: var(--moss); border-color: var(--moss); }
+.sh-pw-chk input:checked::after { content: ""; width: 10px; height: 5.5px; margin-top: -2px; border: solid var(--bg); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.sh-pw-chk span { display: inline-flex; align-items: center; gap: 6px; }
+.sh-pw-chk svg { width: 14px; height: 14px; fill: var(--moss); flex: none; }
 .sh-pw-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1; min-width: 240px; }
 .sh-pw-input { width: 210px; max-width: 100%; height: 28px !important; font-family: var(--mono-font); font-size: var(--fs-mono); }
 .sh-pw-row .btn.sm svg, .sh-dlg-pwrow .btn.sm svg { width: 13px; height: 13px; display: block; }
 .sh-pw-hint { font-size: var(--fs-small); color: var(--muted); }
-.sh-dlg-pw { width: 100%; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); text-align: var(--start); }
+/* The password panel stands out in its card: a green edge always, the lock's own green, and a full tint while a password is required. */
+.sh-dlg-pw { width: 100%; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--moss) 30%, var(--line)); border-radius: 10px;
+  background: color-mix(in srgb, var(--moss) 5%, var(--raised)); text-align: var(--start); transition: background-color .18s, border-color .18s; }
+.sh-dlg-pw:has(.sh-pw-chk input:checked) { background: color-mix(in srgb, var(--moss) 15%, var(--panel)); border-color: color-mix(in srgb, var(--moss) 62%, var(--line)); box-shadow: inset calc(3px * var(--dir)) 0 0 var(--moss); }
+.sh-dlg-pw:has(.sh-pw-chk input:checked) .sh-pw-input { background: color-mix(in srgb, var(--bg) 70%, transparent); border-color: color-mix(in srgb, var(--moss) 26%, var(--line)); }
 .sh-dlg-pwrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sh-dlg-pwrow .sh-pw-input { flex: 1; min-width: 140px; width: auto; }
 @media (max-width: 680px) { .sh-new-row { grid-template-columns: minmax(0, 1fr); } }
