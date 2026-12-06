@@ -2906,6 +2906,11 @@ fn handle_with(
             sharing::sign_out();
             Ok(())
         }
+        // The account menu's SSO: which company a work email belongs to.
+        "ssodiscover" => {
+            sharing::discover(msg.value.as_str().unwrap_or_default().to_owned());
+            Ok(())
+        }
         // The built-in terminal: its shells, and its own clipboard and links.
         "term" => {
             match msg.name.as_str() {

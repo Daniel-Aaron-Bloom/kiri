@@ -113,6 +113,40 @@ body.win .strip .lights, body.linux .strip .lights { display: none; }
 .sb:disabled { opacity: .3; cursor: default; background: transparent; color: var(--muted); }
 .sb:focus-visible { outline: none; box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--blue) 35%, transparent); }
 .sb.chev svg { width: 15px; height: 15px; }
+/* The account icon, last in the strip on every install: a person before any
+   sign-in, the initial of the Kiri Share account after. */
+.tacct { width: 28px; height: 28px; display: grid; place-items: center; margin-inline-start: 2px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; flex: none; }
+.tacct:hover, .tacct[aria-expanded=true] { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.tacct:focus-visible { outline: none; box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--blue) 35%, transparent); }
+.tacct svg { width: 19px; height: 19px; fill: currentColor; }
+.tacct .tini { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--text) 26%, var(--raised)); color: var(--text); font-size: var(--fs-small); font-weight: 600; }
+/* Its menu: the ways to sign in. */
+.acpop { position: fixed; z-index: 70; width: 262px; box-sizing: border-box; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 16px 40px rgba(0, 0, 0, .45); }
+.acpop .lead { padding: 8px 8px 10px; color: var(--muted); font-size: var(--fs-small); line-height: 1.45; }
+.acpop .lead b { display: block; color: var(--text); font-size: var(--fs); font-weight: 600; margin-bottom: 2px; }
+.acpop .pad { padding: 0 8px; }
+.acpop button { width: 100%; display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: 500 var(--fs) var(--ui-font); cursor: pointer; text-align: start; }
+.acpop button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.acpop button:focus-visible { outline: none; box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--blue) 35%, transparent); }
+.acpop button:disabled { opacity: .55; cursor: default; }
+.acpop .opt { height: 34px; border: 1px solid var(--line); margin-bottom: 6px; }
+.acpop .opt > svg { width: 16px; height: 16px; flex: none; fill: currentColor; }
+.acpop .opt .lg { margin-inline-start: auto; display: inline-flex; gap: 6px; align-items: center; }
+.acpop .opt .lg svg, .acpop .opt .lg img { width: 14px; height: 14px; object-fit: contain; }
+.acpop .go { justify-content: center; margin-bottom: 4px; background: var(--blue); color: #fff; font-weight: 600; }
+.acpop .go:hover { background: var(--blue-light); }
+.acpop .go svg { width: 15px; height: 15px; fill: currentColor; }
+.acpop .back { color: var(--muted); }
+.acpop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.acpop input { width: 100%; height: 30px; box-sizing: border-box; margin: 2px 0 8px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--text); font: var(--fs) var(--ui-font); }
+.acpop .found { margin: 0 0 8px; padding: 8px 9px; border-radius: 7px; background: color-mix(in srgb, var(--blue) 12%, transparent); font-size: var(--fs-small); line-height: 1.45; }
+.acpop .found.no { background: color-mix(in srgb, var(--sun) 12%, transparent); }
+.acpop .found.wait { background: transparent; color: var(--muted); display: flex; align-items: center; gap: 8px; padding-inline: 0; }
+/* The signed-in account's menu: who, then its items. */
+.menu button.tm-who { height: auto; padding: 7px 10px 8px; display: grid; text-align: start; cursor: default; line-height: 1.4; }
+.menu button.tm-who:hover { background: transparent; }
+.menu button.tm-who span { color: var(--faint); font-size: var(--fs-small); }
+.menu button.tm-sep { margin-top: 5px; position: relative; } .menu button.tm-sep::before { content: ""; position: absolute; inset-inline: 4px; top: -3px; border-top: 1px solid var(--line); }
 .sb.back svg { transform: scaleX(-1); }
 .gfind { display: flex; align-items: center; gap: 7px; width: 280px; height: 28px; padding-block: 0; padding-inline: 10px 5px; margin-inline-end: 6px; border-radius: 8px; cursor: text; flex: none;
          background: var(--panel); border: 1px solid var(--line); transition: background-color .15s, border-color .15s, box-shadow .15s, width .2s ease; }
@@ -2678,6 +2712,7 @@ tr.usb-more > td { padding: 0; background: var(--panel); }
   <label class="gfind" id="gfind"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="7" cy="7" r="4.8"/><path d="M10.6 10.6L14 14"/></svg>
     <input id="gq" placeholder="Search containers, images…" data-i18n-ph="Search containers, images…" spellcheck="false" autocomplete="off" role="combobox" aria-controls="pal" aria-expanded="false" aria-label="Search Kiri" data-i18n-label="Search Kiri"><kbd id="gkbd">⌘K</kbd></label>
   <button class="sb" id="strip-settings" aria-pressed="false" title="Settings" data-i18n-title="Settings" aria-label="Settings" data-i18n-label="Settings"><svg viewBox="0 0 256 256" data-ph="gear"></svg></button>
+  <button class="tacct" id="tacct" aria-haspopup="dialog" aria-expanded="false" title="Sign in" data-i18n-title="Sign in" aria-label="Account" data-i18n-label="Account"><svg viewBox="0 0 256 256" data-ph="user"></svg></button>
 </header>
 
 <aside>
@@ -9683,6 +9718,7 @@ window.kiri = {
       case "enginestale": if (e.version && ui.restarting?.kind === "engine") stopRestartOverlay(); ui.engineStale = e.version; ui.staleHidden = false; renderUpdate(); break;
       case "tools": toolsBar(e); break;
       case "share": case "shares": case "shareaccount": case "sharelogin": case "shareusage": case "sharetunnels": case "sharetraffic": shEvent(e); break;
+      case "ssodiscover": acDiscovered(e); break;
       case "builds": {
         const b = ui.bl;
         // Two builders can share one BuildKit (kiri and kiri-build): its builds come once per builder, and are one build.
@@ -11193,11 +11229,137 @@ function shStopExt(name) {
   scrim.querySelector("[data-close]")?.focus();
 }
 
+/* The account icon, last in the title bar on every install: a person
+   before any sign-in, the initial of the Kiri Share account after. Its menu
+   offers the ways to sign in: Continue with GitHub is Kiri Share's own
+   GitHub sign-in (sharing.rs, the same as kiri share login), and SSO asks for
+   a work email and asks Kiri Cloud which company it belongs to. Single
+   sign-on in Kiri comes later, so SSO only says what it found. Its own box,
+   not .menu: it has a field and changes in place. */
+const ac = { step: "choose", email: "", found: null, busy: false };
+const AC_GH = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>`;
+const AC_LOCK = `<svg viewBox="0 0 256 256" aria-hidden="true"><path d="${PH.lock}"/></svg>`;
+/* Okta, Microsoft Entra, Google and Amazon: the single sign-on most teams use. */
+const AC_LOGOS = `<span class="lg" title="Okta, Microsoft Entra, Google, Amazon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 0C5.389 0 0 5.35 0 12s5.35 12 12 12 12-5.35 12-12S18.611 0 12 0zm0 18c-3.325 0-6-2.675-6-6s2.675-6 6-6 6 2.675 6 6-2.675 6-6 6z"/></svg><svg viewBox="0 0 24 24"><rect x="2" y="2" width="9.5" height="9.5" fill="#F25022"/><rect x="12.5" y="2" width="9.5" height="9.5" fill="#7FBA00"/><rect x="2" y="12.5" width="9.5" height="9.5" fill="#00A4EF"/><rect x="12.5" y="12.5" width="9.5" height="9.5" fill="#FFB900"/></svg><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><img alt="" src="data:image/png;base64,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"></span>`;
+function acIcon() {
+  const b = $("tacct");
+  if (!b) return;
+  const login = sh.account?.signedIn ? String(sh.account.login || "") : null;
+  b.setAttribute("aria-haspopup", login != null ? "menu" : "dialog");
+  if (login != null) { delete b.dataset.i18nTitle; b.title = login ? `Kiri Share: ${login}` : "Kiri Share"; } else { b.dataset.i18nTitle = "Sign in"; b.title = tr("Sign in"); }
+  setHTML(b, login != null ? `<span class="tini">${esc((login.trim()[0] || "?").toUpperCase())}</span>` : `<svg viewBox="0 0 256 256" aria-hidden="true"><path d="${PH.user}"/></svg>`);
+}
+function acOpen(step = "choose") {
+  ac.step = step;
+  ac.email = ""; ac.found = null; ac.busy = false;
+  closeMenu();
+  let pop = $("acpop");
+  if (!pop) { pop = Object.assign(document.createElement("div"), { className: "acpop", id: "acpop" }); pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", tr("Sign in")); document.body.append(pop); }
+  $("tacct")?.setAttribute("aria-expanded", "true");
+  acDraw();
+  (pop.querySelector("input") || pop.querySelector("button"))?.focus();
+}
+/* Closed without a choice, a share waiting on the sign-in waits no more. */
+function acClose(chose = false) {
+  if (!$("acpop")) return;
+  $("acpop").remove();
+  $("tacct")?.setAttribute("aria-expanded", "false");
+  if (!chose && !sh.login) sh.pending = null;
+}
+function acDraw() {
+  const pop = $("acpop");
+  if (!pop) return;
+  let html;
+  if (ac.step === "sso") {
+    const f = ac.found, answered = f && !f.invalid;
+    const msg = ac.busy ? `<div class="found wait"><i class="sh-spin"></i>${tr("Looking for your company…")}</div>`
+      : f?.sso && f.team ? `<div class="found" id="ac-found">${tr("Your company's single sign-on is coming soon to Kiri.")}</div>`
+      : f?.invalid ? `<div class="found no" id="ac-found">${tr("Enter your work email address.")}</div>`
+      : f?.unavailable ? `<div class="found no" id="ac-found">${tr("Single sign-on isn't available yet. Sign in with GitHub.")}</div>`
+      : f ? `<div class="found no" id="ac-found">${tr("No company found for this email. Ask your admin for the team link, or sign in with GitHub.")}</div>` : "";
+    const go = answered ? `<button class="go" data-ac="github">${AC_GH}${tr("Continue with GitHub")}</button>` : `<button class="go" data-ac="find"${ac.busy ? " disabled" : ""}>${tr("Continue")}</button>`;
+    html = `<div class="lead"><b>${tr("Sign in with SSO")}</b>${tr("Use your work email. Kiri finds your company and sends you to its sign-in.")}</div>
+      <div class="pad"><input id="ac-email" type="text" inputmode="email" placeholder="you@company.com" autocomplete="email" spellcheck="false" aria-label="${tr("Enter your work email address.")}" value="${esc(ac.email)}">${msg}${go}</div>
+      <hr><button class="back" data-ac="back">‹ ${tr("Other ways to sign in")}</button>`;
+  } else {
+    html = `<div class="lead"><b>${tr("Sign in")}</b>${tr("For Kiri Share, or to use Kiri with your company's team.")}</div>
+      <div class="pad"><button class="opt" data-ac="github">${AC_GH}${tr("Continue with GitHub")}</button>
+      <button class="opt" data-ac="sso">${AC_LOCK}SSO${AC_LOGOS}</button></div>`;
+  }
+  const typing = document.activeElement?.id === "ac-email";
+  setHTML(pop, html);
+  if (typing) { const i = $("ac-email"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  // Under the icon, its far edge under the icon's (as showMenu).
+  const r = $("tacct").getBoundingClientRect(), k = pop.getBoundingClientRect().width / pop.offsetWidth || 1, w = pop.offsetWidth * k;
+  const left = rtl() ? Math.max(8, Math.min(r.left, innerWidth - w - 8)) : Math.max(8, r.right - w);
+  pop.style.left = `${left / k}px`; pop.style.top = `${(r.bottom + 6) / k}px`;
+}
+function acFind() {
+  ac.email = ($("ac-email")?.value || "").trim();
+  ac.found = null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ac.email)) { ac.found = { invalid: true }; return acDraw(); }
+  ac.busy = true;
+  send("ssodiscover", { value: ac.email });
+  acDraw();
+}
+function acDiscovered(e) {
+  if (ac.step !== "sso" || e.email !== ac.email) return;
+  ac.busy = false;
+  ac.found = e;
+  acDraw();
+}
+/* Kiri Share's GitHub sign-in: the code box at once, GitHub's code when it comes. */
+function acGithub() {
+  acClose(true);
+  if (!sh.login) { sh.login = { code: "…", uri: "" }; send("sharelogin"); }
+  shSignin();
+}
+/* Signed in: who, the Kiri Share links, and Sign out. */
+function acMenu(btn) {
+  const a = sh.account || {}, live = [...sh.items.values()].filter((x) => x.state !== "ended").length;
+  showMenu(btn, [
+    [`<b>${esc(a.login || "Kiri Share")}</b><span>Kiri Share · ${tr("personal account")}</span>`, "disabled", "tm-who"],
+    [tr("Kiri Share links") + (live ? ` <span class="muted">${live}</span>` : ""), 'data-tm="sharelinks"', "tm-sep"],
+    [tr("Sign out"), 'data-tm="shareout"', "danger tm-sep"]]);
+}
+// Whether this click lands while the account's menu is open (closed by then): a second click shuts it.
+document.addEventListener("click", () => { ac.menuWas = document.querySelector(".menu")?.opener?.id === "tacct"; }, true);
+document.addEventListener("click", (ev) => {
+  const t = (q) => ev.target.closest(q), b = t("#acpop [data-ac]");
+  let el;
+  if (t("#tacct")) {
+    if ($("acpop")) return acClose();
+    if (sh.account?.signedIn) { if (!ac.menuWas) acMenu($("tacct")); return; }
+    return acOpen();
+  }
+  if ((el = t(".menu [data-tm]"))) {
+    if (el.dataset.tm === "sharelinks") show("share");
+    else if (el.dataset.tm === "shareout") send("sharelogout");
+    return;
+  }
+  // Outside it closes it, unless the click is one that opens it (Kiri Share's Sign in).
+  if (!b) { if (!t("#acpop, [data-shlogin]")) acClose(); return; }
+  const k = b.dataset.ac;
+  if (k === "github") acGithub();
+  else if (k === "sso") { ac.step = "sso"; ac.found = null; acDraw(); $("ac-email")?.focus(); }
+  else if (k === "back") acOpen("choose");
+  else if (k === "find") acFind();
+});
+document.addEventListener("input", (ev) => { if (ev.target.id === "ac-email") { ac.email = ev.target.value; if (ac.found || ac.busy) { ac.found = null; ac.busy = false; acDraw(); } } });
+document.addEventListener("keydown", (ev) => {
+  if (!$("acpop")) return;
+  if (ev.key === "Escape") { ev.stopPropagation(); acClose(); $("tacct")?.focus(); }
+  else if (ev.key === "Enter" && ev.target.id === "ac-email") { ev.preventDefault(); $("acpop").querySelector("[data-ac=find], [data-ac=github]")?.click(); }
+}, true);
+acIcon();
+
 function shEvent(e) {
   let remote = false;
   if (e.type === "shareaccount") {
     sh.account = e;
     shPolling();
+    acIcon();
+    if (e.signedIn) acClose(true);
     if (e.signedIn) {
       sh.login = null; $("sh-signin")?.remove();
       if (sh.pending) { (kParse(sh.pending) ? kStart : shStart)(sh.pending); sh.pending = null; }
@@ -11450,7 +11612,7 @@ function renderShare() {
     ? `<div class="sh-foot"><span class="sh-ghmark" title="${tr("Signed in with GitHub")}">${shSvg("github")}</span>${tr("Signed in to Kiri Cloud with GitHub as {login}", { login: `<b>${esc(a.login || tr("you"))}</b>` })}
         ${a.session ? `<span class="sep">·</span><span title="${tr("This sign-in's ID: a hash of its token, safe to quote when asking for help")}">${tr("Session")} <code class="sh-sess">${esc(a.session)}</code></span>` : ""}
         <span class="sep">·</span><button class="linkish" data-shlogout>${tr("Sign out")}</button></div>`
-    : `<div class="sh-foot">${tr("Not signed in")}<button class="linkish" data-shlogin>${tr("Sign in with GitHub")}</button></div>`;
+    : `<div class="sh-foot">${tr("Not signed in")}<button class="linkish" data-shlogin>${tr("Sign in")}</button></div>`;
   const intro = `<p class="sh-intro">${tr("Share gives a container or a Kubernetes service a public https link through a secure tunnel to Kiri Cloud.")} ${a?.signedIn && !sh.remoteOff ? tr("This lists every link on your account, on any computer.") : tr("It stays up while Kiri is running.")}</p>`;
   morph($("content"), `<div class="sh">${intro}${stats}${list}${foot}</div>`);
 }
@@ -11639,13 +11801,13 @@ function shSignin() {
       // window back from the browser lands on the backdrop, and must not drop
       // the sign-in or the share waiting on it.
       if ((ev.target === scrim && !sh.login) || ev.target.closest("[data-close]")) { send("sharecancel"); sh.login = null; sh.pending = null; scrim.remove(); }
-      else if (ev.target.closest("[data-shlogin]")) { send("sharelogin"); ev.target.closest("[data-shlogin]").disabled = true; }
+      // One sign-in: the account icon's choice (the share waits for it).
+      else if (ev.target.closest("[data-shlogin]")) { scrim.remove(); acOpen(); }
       else if (ev.target.closest("[data-shcopy]")) { send("copy", { name: ev.target.closest("[data-shcopy]").dataset.shcopy }); copiedBtn(ev.target.closest("[data-shcopy]")); }
     });
   }
   const what = sh.pending ? `<b>${esc(sh.pending)}</b>` : tr("a container");
-  const gh = `<svg class="i" viewBox="0 0 256 256"><path d="${PH.github}"/></svg>`;
-  // An alert like the others: the blue "i" on the left, GitHub the main button.
+  // An alert like the others: the blue "i" on the left, Sign in the main button.
   scrim.innerHTML = `<div class="dialog alert sh-in" role="dialog" aria-modal="true" aria-labelledby="sh-in-t">${alertIco("info")}${sh.login
     ? `<h3 id="sh-in-t">${tr("Enter this code on GitHub")}</h3>
        <p>${sh.pending ? tr("GitHub opened in your browser. Approve there and {what} is shared straight away.", { what }) : tr("GitHub opened in your browser. Approve there and you're signed in straight away.")}</p>
@@ -11654,7 +11816,7 @@ function shSignin() {
        <div class="row-end"><span></span><button class="btn" data-close>${tr("Cancel")}</button></div>`
     : `<h3 id="sh-in-t">${tr("Sign in to share {what}", { what })}</h3>
        <p>${tr("Kiri Cloud gives it a public https link through a secure tunnel from this {host}. You sign in with GitHub, so every link traces back to a person. Kiri never sees your password.", { host: tr(HOST) })}</p>
-       <div class="row-end"><span></span><span><button class="btn" data-close>${tr("Not now")}</button> <button class="btn primary sh-gh" data-shlogin>${gh}${tr("Continue with GitHub")}</button></span></div>`}</div>`;
+       <div class="row-end"><span></span><span><button class="btn" data-close>${tr("Not now")}</button> <button class="btn primary" data-shlogin>${tr("Sign in")}</button></span></div>`}</div>`;
 }
 
 /* The shares card, in the corner: every link that's open, and one link's
@@ -11929,7 +12091,7 @@ function shClicks(ev) {
     renderShare();
   }
   else if (t("[data-shcontainers]")) show("containers");
-  else if (t("[data-shlogin]")) { send("sharelogin"); }
+  else if (t("[data-shlogin]")) acOpen();
   else if (t("[data-shlogout]")) send("sharelogout");
 }
 $("content").addEventListener("click", shClicks);

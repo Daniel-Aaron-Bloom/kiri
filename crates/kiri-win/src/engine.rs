@@ -1852,6 +1852,7 @@ fn on_message_with(msg: &str, spawn_builds_fn: fn(), ready_bg: fn()) {
         "sharelogin" => sharing::sign_in(),
         "sharecancel" => sharing::cancel_sign_in(),
         "sharelogout" => sharing::sign_out(),
+        "ssodiscover" => sharing::discover(c.value.as_str().unwrap_or_default().to_owned()),
         // The built-in terminal: its shells, and its own clipboard and links.
         "term" => match c.name.as_str() {
             // A selection can be a whole screen of output.

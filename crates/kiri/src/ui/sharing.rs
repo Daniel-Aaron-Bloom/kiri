@@ -431,8 +431,48 @@ pub fn sign_out() {
     });
 }
 
+/// The page's `ssodiscover` event for a work email, for the account menu's
+/// SSO: the company found (its team and provider), none, `invalid` for
+/// something that isn't an email, or `unavailable` when Kiri Cloud couldn't
+/// be asked (a server without single sign-on yet, or none reachable), never
+/// the error itself. Nothing is signed in from here: single sign-on in Kiri
+/// comes later, so the page says so.
+fn discover_event(email: &str, d: std::io::Result<share::Discovery>) -> Value {
+    match d {
+        Ok(d) => json!({
+            "type": "ssodiscover", "email": email, "sso": d.sso,
+            "team": d.team.as_ref().map(|t| json!({"slug": t.slug, "name": t.name})),
+            "provider": d.provider,
+        }),
+        Err(e) if e.kind() == std::io::ErrorKind::InvalidInput => json!({"type": "ssodiscover", "email": email, "sso": false, "invalid": true}),
+        Err(_) => json!({"type": "ssodiscover", "email": email, "sso": false, "unavailable": true}),
+    }
+}
+
+/// Finds the company a work email belongs to, off the window's thread.
+pub fn discover(email: String) {
+    std::thread::spawn(move || {
+        let email: String = email.trim().chars().take(254).collect();
+        emit(discover_event(&email, share::sso_discover(&email)).to_string());
+    });
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn discover_events_never_carry_an_error() {
+        use super::{discover_event, share};
+        let found = share::Discovery { sso: true, team: Some(share::DiscoveredTeam { slug: "acme".into(), name: "Acme".into() }), provider: Some("Okta".into()) };
+        let e = discover_event("ada@acme.dev", Ok(found));
+        assert_eq!((e["type"].as_str(), e["sso"].as_bool(), e["team"]["slug"].as_str(), e["provider"].as_str()), (Some("ssodiscover"), Some(true), Some("acme"), Some("Okta")));
+        let e = discover_event("ada@nowhere.dev", Ok(share::Discovery::default()));
+        assert_eq!((e["sso"].as_bool(), e["team"].is_null(), e["email"].as_str()), (Some(false), true, Some("ada@nowhere.dev")));
+        let e = discover_event("x", Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "enter your work email address")));
+        assert_eq!((e["invalid"].as_bool(), e.get("error")), (Some(true), None));
+        let e = discover_event("ada@acme.dev", Err(std::io::Error::other("the Kiri Share server answered 404")));
+        assert_eq!((e["unavailable"].as_bool(), e.get("error"), e.to_string().contains("404")), (Some(true), None, false));
+    }
+
     /// Whatever the edge answers, the page gets numbers where it shows
     /// sizes and counts, text for the login and a flag for the warning.
     #[test]

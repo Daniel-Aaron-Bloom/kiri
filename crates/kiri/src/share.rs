@@ -85,8 +85,20 @@ fn config_path() -> io::Result<PathBuf> {
     if let Some(p) = std::env::var_os("KIRI_SHARE_CONFIG") {
         return Ok(PathBuf::from(p));
     }
+    // A test binary never reaches the person's sign-in, so a test can't sign
+    // the installed Kiri out.
+    if cfg!(test) {
+        return Ok(std::env::temp_dir().join(format!("kiri-test-share-{}", std::process::id())).join("share.json"));
+    }
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).ok_or_else(|| io::Error::other("HOME is not set"))?;
-    Ok(home.join(".kiri/share.json"))
+    Ok(state_file(&home, crate::flavor::STATE.get()))
+}
+
+/// `share.json` in the state folder `state` under `home`: `.kiri` for Kiri,
+/// `.kiri-builds` or `.kiri-repro` for a feature app such as Kiri Builds or Kiri
+/// Repro, so each keeps its own sign-in beside its other state.
+pub(crate) fn state_file(home: &std::path::Path, state: &str) -> PathBuf {
+    home.join(state).join("share.json")
 }
 
 // ---------------------------------------------------------------- traffic file
@@ -652,6 +664,87 @@ pub fn whoami() -> io::Result<Value> {
         return Err(api_error(&v, status));
     }
     Ok(v)
+}
+
+// ---------------------------------------------------------------- single sign-on
+
+/// What Kiri Cloud knows about a work email's company
+/// (`GET /v1/sso/discover?email=`): the team whose verified domain it is,
+/// and its single sign-on provider when Kiri Cloud names it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Discovery {
+    pub sso: bool,
+    pub team: Option<DiscoveredTeam>,
+    pub provider: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiscoveredTeam {
+    pub slug: String,
+    pub name: String,
+}
+
+/// Whether `email` looks like an email address worth asking about.
+pub fn plausible_email(email: &str) -> bool {
+    let e = email.trim();
+    let Some((user, domain)) = e.split_once('@') else { return false };
+    (3..=254).contains(&e.len())
+        && !user.is_empty()
+        && domain.contains('.')
+        && !domain.starts_with('.')
+        && !domain.ends_with('.')
+        && !domain.contains('@')
+        && !e.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
+/// A team's short name as Kiri Cloud spells it: lower-case letters, digits, `-`, `_` and `.`.
+fn valid_slug(s: &str) -> bool {
+    (1..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_' | b'.'))
+}
+
+/// A short, plain name from Kiri Cloud (a team's or a provider's), or none.
+fn plain_text(v: &Value, max: usize) -> Option<String> {
+    let s: String = v.as_str()?.chars().filter(|c| !c.is_control()).take(max).collect();
+    let s = s.trim();
+    (!s.is_empty()).then(|| s.to_owned())
+}
+
+fn parse_discovery(v: &Value) -> Discovery {
+    let team = v["team"]["slug"].as_str().map(|s| s.trim().to_ascii_lowercase()).filter(|s| valid_slug(s)).map(|slug| DiscoveredTeam {
+        name: plain_text(&v["team"]["name"], 80).unwrap_or_else(|| slug.clone()),
+        slug,
+    });
+    Discovery { sso: v["sso"].as_bool() == Some(true) && team.is_some(), provider: plain_text(&v["provider"], 40).filter(|_| team.is_some()), team }
+}
+
+fn encode_query_component(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// Finds the company a work email belongs to (Kiri Cloud's verified
+/// domains), on the same server as the sign-in. Nothing is signed in: the
+/// window only says what it found.
+pub fn sso_discover(email: &str) -> io::Result<Discovery> {
+    let email = email.trim();
+    if !plausible_email(email) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "enter your work email address"));
+    }
+    let cfg = read_config();
+    let path = format!("/v1/sso/discover?email={}", encode_query_component(email));
+    let (status, v) = api(&server(&cfg), "GET", &path, None, None)?;
+    match status {
+        200 => Ok(parse_discovery(&v)),
+        422 => Err(io::Error::new(io::ErrorKind::InvalidInput, "enter your work email address")),
+        _ => Err(api_error(&v, status)),
+    }
 }
 
 // ---------------------------------------------------------------- reserved names
@@ -2283,6 +2376,44 @@ fn status_cli(json: bool) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn each_kiri_keeps_its_own_sign_in() {
+        let home = std::path::Path::new("/home/ada");
+        assert_eq!(super::state_file(home, ".kiri"), home.join(".kiri/share.json"), "Kiri's stays where it always was");
+        assert_eq!(super::state_file(home, ".kiri-builds"), home.join(".kiri-builds/share.json"));
+        assert_eq!(super::state_file(home, ".kiri-repro"), home.join(".kiri-repro/share.json"));
+        // A test build never reaches the person's file.
+        if std::env::var_os("KIRI_SHARE_CONFIG").is_none() {
+            let p = super::config_path().unwrap();
+            assert!(p.starts_with(std::env::temp_dir()), "{}", p.display());
+        }
+    }
+
+    #[test]
+    fn discovery_reads_only_plain_fields() {
+        use super::parse_discovery;
+        use serde_json::json;
+        let d = parse_discovery(&json!({"sso": true, "team": {"name": "Acme", "slug": "acme"}, "start_url": "https://x/v1/orgs/1/sso/start", "provider": "Okta"}));
+        assert_eq!((d.sso, d.team.as_ref().map(|t| t.slug.as_str()), d.provider.as_deref()), (true, Some("acme"), Some("Okta")));
+        assert_eq!(parse_discovery(&json!({"sso": true, "team": {"name": "Acme", "slug": "acme"}})).provider, None);
+        // No team, or a slug that isn't one: nothing found.
+        assert_eq!(parse_discovery(&json!({"sso": true, "provider": "Okta"})), super::Discovery::default());
+        assert_eq!(parse_discovery(&json!({"sso": true, "team": {"slug": "<b>x</b>"}})), super::Discovery::default());
+        // Control characters go; a missing name falls back to the slug.
+        let d = parse_discovery(&json!({"sso": true, "team": {"slug": "Acme", "name": "Ac\u{7}me"}, "provider": "\u{0}"}));
+        assert_eq!((d.team.as_ref().map(|t| (t.slug.as_str(), t.name.as_str())), d.provider), (Some(("acme", "Acme")), None));
+        assert_eq!(parse_discovery(&json!({"sso": false, "team": {"slug": "acme"}})).team.map(|t| t.name), Some("acme".into()));
+        for good in ["ada@acme.dev", " ada@acme.co.uk "] {
+            assert!(super::plausible_email(good), "{good}");
+        }
+        for bad in ["ada", "@acme.dev", "ada@acme", "ada@.acme.dev", "ada@acme.dev.", "a da@acme.dev", "ada@@acme.dev"] {
+            assert!(!super::plausible_email(bad), "{bad}");
+        }
+        assert_eq!(super::encode_query_component("ada+x@acme.dev"), "ada%2Bx%40acme.dev");
+        let e = super::sso_discover("not an email").unwrap_err();
+        assert_eq!(e.kind(), std::io::ErrorKind::InvalidInput);
+    }
 
     #[test]
     fn a_name_waiting_for_review_is_pending() {
