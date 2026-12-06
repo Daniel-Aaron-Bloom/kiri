@@ -431,8 +431,93 @@ pub fn sign_out() {
     });
 }
 
+/// What the account menu's SSO found for a work email: the company, or
+/// why there is no answer. Only an email that doesn't look like one is
+/// `Invalid`; every other failure (a server without single sign-on yet, a
+/// bad server address, no network) is `Unavailable`, said in plain words.
+#[derive(Debug, PartialEq)]
+enum Unanswered {
+    Invalid,
+    Unavailable,
+}
+
+fn classify(email: &str, ask: impl FnOnce(&str) -> std::io::Result<share::Discovery>) -> Result<share::Discovery, Unanswered> {
+    if !share::plausible_email(email) {
+        return Err(Unanswered::Invalid);
+    }
+    ask(email).map_err(|_| Unanswered::Unavailable)
+}
+
+/// The page's `ssodiscover` event, answering request `req` (the page
+/// matches on it, not on the email, which it may spell differently). Never
+/// the error itself. Nothing is signed in from here: single sign-on in Kiri
+/// comes later, so the page says so.
+fn discover_event(req: &str, d: Result<share::Discovery, Unanswered>) -> Value {
+    match d {
+        Ok(d) => json!({
+            "type": "ssodiscover", "req": req, "sso": d.sso,
+            "team": d.team.as_ref().map(|t| json!({"slug": t.slug, "name": t.name})),
+            "provider": d.provider,
+        }),
+        Err(Unanswered::Invalid) => json!({"type": "ssodiscover", "req": req, "sso": false, "invalid": true}),
+        Err(Unanswered::Unavailable) => json!({"type": "ssodiscover", "req": req, "sso": false, "unavailable": true}),
+    }
+}
+
+/// The latest discover request waiting for the one worker, and whether it runs.
+static DISCOVER_NEXT: Mutex<Option<(String, String)>> = Mutex::new(None);
+static DISCOVERING: AtomicBool = AtomicBool::new(false);
+
+/// Finds the company a work email belongs to, off the window's thread. One
+/// lookup at a time: a request made while one runs replaces any still
+/// waiting (the page only listens for its latest), so pressing Continue
+/// again and again never starts a thread each.
+pub fn discover(email: String, req: String) {
+    let email: String = email.trim().chars().take(254).collect();
+    let req: String = req.chars().filter(char::is_ascii_digit).take(12).collect();
+    *DISCOVER_NEXT.lock().unwrap_or_else(|e| e.into_inner()) = Some((email, req));
+    if DISCOVERING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(|| {
+        loop {
+            let next = DISCOVER_NEXT.lock().unwrap_or_else(|e| e.into_inner()).take();
+            let Some((email, req)) = next else {
+                DISCOVERING.store(false, Ordering::SeqCst);
+                // One that came in between the take and the store: run it too.
+                if DISCOVER_NEXT.lock().unwrap_or_else(|e| e.into_inner()).is_some() && !DISCOVERING.swap(true, Ordering::SeqCst) {
+                    continue;
+                }
+                return;
+            };
+            emit(discover_event(&req, classify(&email, share::sso_discover)).to_string());
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn discover_events_never_carry_an_error() {
+        use super::{Unanswered, classify, discover_event, share};
+        let found = share::Discovery { sso: true, team: Some(share::DiscoveredTeam { slug: "acme".into(), name: "Acme".into() }), provider: Some("Okta".into()) };
+        let e = discover_event("7", Ok(found));
+        assert_eq!((e["type"].as_str(), e["req"].as_str(), e["sso"].as_bool(), e["team"]["slug"].as_str(), e["provider"].as_str()), (Some("ssodiscover"), Some("7"), Some(true), Some("acme"), Some("Okta")));
+        let e = discover_event("8", Ok(share::Discovery::default()));
+        assert_eq!((e["sso"].as_bool(), e["team"].is_null()), (Some(false), true));
+        let e = discover_event("9", Err(Unanswered::Invalid));
+        assert_eq!((e["invalid"].as_bool(), e.get("error")), (Some(true), None));
+        let e = discover_event("10", Err(Unanswered::Unavailable));
+        assert_eq!((e["unavailable"].as_bool(), e.get("error"), e["req"].as_str()), (Some(true), None, Some("10")));
+        // Only the email check is "invalid": the server's or the address's InvalidInput is "unavailable".
+        let mut asked = false;
+        assert_eq!(classify("ada", |_| { asked = true; Ok(share::Discovery::default()) }), Err(Unanswered::Invalid));
+        assert!(!asked, "an email that isn't one is never sent");
+        assert_eq!(classify("ada@acme.dev", |_| Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "bad server address"))), Err(Unanswered::Unavailable));
+        assert_eq!(classify("ada@acme.dev", |_| Err(std::io::Error::other("the Kiri Share server answered 422"))), Err(Unanswered::Unavailable));
+        assert_eq!(classify("ada@acme.dev", |_| Ok(share::Discovery::default())), Ok(share::Discovery::default()));
+    }
+
     /// Whatever the edge answers, the page gets numbers where it shows
     /// sizes and counts, text for the login and a flag for the warning.
     #[test]
