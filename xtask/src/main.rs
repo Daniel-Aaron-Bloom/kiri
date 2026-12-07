@@ -1469,8 +1469,23 @@ mod announce_tests {
     }
 }
 
+/// The file the window's What's new shows for the notes at `path`: beside
+/// `0.3.1.md`, a `0.3.1.whatsnew.md` when there is one (the short text
+/// written for the window; the full notes are long to scroll there),
+/// otherwise `path` itself.
+fn whats_new_file(path: &Path) -> PathBuf {
+    if path.extension().is_some_and(|e| e == "md") {
+        let short = path.with_extension("whatsnew.md");
+        if short.is_file() {
+            return short;
+        }
+    }
+    path.to_owned()
+}
+
 /// What's new, for a feed (Mac's and Windows'): KIRI_RELEASE_NOTES names a
-/// Markdown file ("## New", "- a line") shown in the window's What's new;
+/// Markdown file ("## New", "- a line") shown in the window's What's new
+/// (its short `.whatsnew.md`, when it has one: `whats_new_file`);
 /// KIRI_RELEASE_NOTES_URL a runkiri.com page or the release on GitHub;
 /// KIRI_RELEASE_ANNOUNCE a JSON file, a big release's announcement (`style`
 /// "narrow" or "wide", and `blocks`: crates/kiri/src/ui/announce.rs). Empty
@@ -1478,7 +1493,7 @@ mod announce_tests {
 fn feed_notes() -> io::Result<String> {
     let mut extra = String::new();
     if let Ok(path) = std::env::var("KIRI_RELEASE_NOTES") {
-        extra += &format!(",\"notes\":\"{}\"", json_escape(&fs::read_to_string(&path)?));
+        extra += &format!(",\"notes\":\"{}\"", json_escape(&fs::read_to_string(whats_new_file(Path::new(&path)))?));
     }
     if let Ok(url) = std::env::var("KIRI_RELEASE_NOTES_URL") {
         extra += &format!(",\"notes_url\":\"{}\"", json_escape(&url));
@@ -1487,6 +1502,48 @@ fn feed_notes() -> io::Result<String> {
         extra += &format!(",\"announce\":{}", announce_json(&fs::read_to_string(&path)?).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("{path}: {e}")))?);
     }
     Ok(extra)
+}
+
+#[cfg(test)]
+mod whats_new_tests {
+    use super::*;
+
+    #[test]
+    fn the_short_text_wins_when_it_is_there() {
+        let dir = std::env::temp_dir().join(format!("kiri-xtask-whatsnew-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let full = dir.join("0.3.1.md");
+        fs::write(&full, "## New\n- the full notes\n").unwrap();
+        // No short text: the full notes, as before.
+        assert_eq!(whats_new_file(&full), full);
+        let short = dir.join("0.3.1.whatsnew.md");
+        fs::write(&short, "## New\n- short\n").unwrap();
+        assert_eq!(whats_new_file(&full), short);
+        // Named directly, the short text is itself; so is a file that isn't Markdown.
+        assert_eq!(whats_new_file(&short), short);
+        let other = dir.join("notes.txt");
+        fs::write(&other, "x").unwrap();
+        assert_eq!(whats_new_file(&other), other);
+        // A missing file is left for the read to report.
+        assert_eq!(whats_new_file(&dir.join("9.9.9.md")), dir.join("9.9.9.md"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Every release with a short text has its full notes beside it, and
+    /// the short text is what the window can show: headings and points.
+    #[test]
+    fn each_short_text_has_its_full_notes() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/releases");
+        for entry in fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            let Some(version) = name.strip_suffix(".whatsnew.md") else { continue };
+            assert_eq!(whats_new_file(&dir.join(format!("{version}.md"))), path, "{name} has no {version}.md beside it");
+            for line in fs::read_to_string(&path).unwrap().lines() {
+                assert!(line.is_empty() || line.starts_with("## ") || line.starts_with("- "), "{name}: the window shows headings and points only: {line}");
+            }
+        }
+    }
 }
 
 /// target/Kiri-<version>-arm64.tar.gz (sparse-aware, so the disk template
