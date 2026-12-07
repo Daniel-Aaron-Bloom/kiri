@@ -51,7 +51,7 @@ t("Check now displays update in Builds, #updcard State 2, and status bar", () =>
   const card = document.querySelector("#updcard .updcard");
   if (!card) throw new Error("missing #updcard");
   eq(card.textContent.includes("Kiri Forge 0.1.2 is available"), true, "State 2 title");
-  eq(card.textContent.includes("Updates in place — running containers keep running"), true, "State 2 reassurance");
+  eq(card.textContent.includes("No restart needed. Your containers keep running."), true, "State 2 reassurance");
   eq(!!card.querySelector("#updcard [data-forgeupdate]"), true, "State 2 Update Forge button");
 
   const sbUpd = document.querySelector("#statusbar .upd[data-forgeupd='show']");
@@ -134,7 +134,7 @@ t("State 3 installing and error retry, then State 4 hot-swapped across About & B
 
   const doneCard = document.querySelector("#updcard .updcard");
   eq(doneCard.textContent.includes("Kiri Forge updated to 0.1.2"), true, "State 4 title");
-  eq(doneCard.textContent.includes("Worker hot-swapped — no restart needed."), true, "State 4 subtitle");
+  eq(doneCard.textContent.includes("Already in use. No restart needed."), true, "State 4 subtitle");
   eq(!!document.querySelector("#updcard .ic.ok"), true, "State 4 ok icon");
   eq(document.querySelector("#statusbar .upd.ok").textContent.includes("Forge 0.1.2 live"), true, "status bar live chip");
 
