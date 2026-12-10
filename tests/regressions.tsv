@@ -3,6 +3,8 @@
 # Allowed check names: a check in tests/*.sh, tests/ui/<file>.js,
 # <crates|xtask>/.../<file>.rs::<test_fn>, or guest/kernel/patches/<file>.patch.
 # Every bug fix adds its check here; python3 tests/lib/check-regressions.py verifies every row.
+bind-readdir-churn	#1152	a full listing of a bind-mounted Mac directory dropped entries that never changed, or returned them twice, while other entries in the directory were created, renamed or removed
+guest/kernel/patches/0013-virtiofs-readdir-snapshot.patch	#1152	Apple's virtiofs server numbers directory entries per open handle, so the guest's shared readdir cache and resumed listings lost or repeated entries under churn; a handle now serves a snapshot it read in one go, shared by the next listing while the directory is unchanged
 crates/kiri-win/src/setup.rs::verified_script_locks_against_tampering_until_dropped	#1273	kiri-admin.ps1 was unlocked after SHA-256 verification before UAC and elevated powershell.exe execution, allowing pre-UAC script replacement
 crates/kiri-win/src/setup.rs::verified_script_rejects_mismatch_missing_and_resolves_junctions	#1273	VerifiedScript must reject hash mismatches, preserve NotFound on missing scripts, and resolve junctions to the locked handle target path
 crates/kiri-win/src/setup.rs::final_path_normalizes_multibyte_drive_paths_and_preserves_volume_guid	#1273	final_path compared UTF-8 byte length against 248, leaving verbatim \\?\ prefixes on non-ASCII paths for PowerShell -File, and lacked a drive-letter prefix guard against \\?\Volume{...}

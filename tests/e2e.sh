@@ -1285,6 +1285,9 @@ code bind-mount-missing 125 $D run --rm --mount type=bind,source=/kiri/does/not/
 t bind-v-creates "made 755 755" bash -c "$D run --rm -v $BIND/new/dir:/n alpine true && [ -d $BIND/new/dir ] && perl -e 'print q(made); printf q( %o), (stat)[2] & 07777 for @ARGV' $BIND/new $BIND/new/dir"
 t bind-file "from the mac" $D run --rm -v "$BIND/hello.txt:/etc/greeting" alpine cat /etc/greeting
 code bind-recreate 0 env D="$D" bash "$(dirname "$0")/bind-recreate.sh"
+# A listing returns every entry that stays put exactly once while others in the
+# directory change (Apple's virtiofs server numbers entries per open handle).
+only mac code bind-readdir-churn 0 env D="$D" bash "$(dirname "$0")/bind-readdir-churn.sh"
 # On macOS, Apple's virtiofs server echoes the caller's UID/GID per request
 # and caches inode attributes for 1 s; concurrent root stat/ls or
 # /proc/kiri-fsnotify walks used to overwrite shared i_uid/i_gid to 0 and
